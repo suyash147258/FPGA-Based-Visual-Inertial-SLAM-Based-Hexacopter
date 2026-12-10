@@ -152,16 +152,6 @@ Future development will focus on:
 - Further testing on an actual drone platform.
 - Exploring autonomous navigation in GPS-denied environments.
 
-## Team Members
-
-| Name | Roll Number | Responsibility |
-|---|---|---|
-| Aryan Saini | 102322056 | FPGA Design and SLAM Front End |
-| Devansh Gaira | 102306239 | Electronics and System Integration |
-| Suyash Shah | 102306237 | Protocol Layers |
-| Rishabh Berry | 102322018 | Testing and Calibration |
-| Ojas Kumar | 102306162 | Testing and Calibration |
-
 **Institution:** Thapar Institute of Engineering & Technology, Patiala
 
 **Department:** Electronics and Communication Engineering
