@@ -1,0 +1,97 @@
+# FPGA-Based Visual-Inertial SLAM for SWaP-Constrained Platforms
+
+A complete visual-inertial SLAM **front end** running on a low-cost **Sipeed Tang Nano 20K** (Gowin GW2AR-18C, 20,736 four-input LUTs, **no processor core**). The FPGA reads an OV5640 camera and an MPU-6500 IMU, detects and describes corners in every frame, timestamps both sensors on one counter, and streams only keypoints and IMU samples over USB serial to a host. The host fuses them into a metric pose at 200 Hz and a 3-D map.
+
+> Paper: *FPGA-Based Visual Inertial SLAM for SWaP Constrained Platforms*, Bharat Garg, Thapar Institute of Engineering and Technology, Patiala, India.
+> 📄 [Read the paper](docs/SLAM_based_Drone.pdf)
+
+![Architecture](docs/architecture.png)
+
+## Key results
+
+| Metric | Result |
+|---|---|
+| Keypoint frame rate | 15.7 frames/s, none skipped |
+| Keypoints per frame | 79 (range 72-86), FAST-9 + 256-bit BRIEF |
+| Data per frame | about 2.9 kB (raw image: 76.8 kB), **26x less** |
+| IMU rate and jitter | 200.3 Hz, 4.992 ms spacing, no measurable spread |
+| Link load | 49.4 kB/s of about 90 kB/s |
+| FPGA usage (camera + IMU build) | 10,185 logic cells (50 %), 26/46 block memories |
+| FPGA power | 0.42 W (vendor tool estimate, FPGA only) |
+| Position error in simulation | 1.7-6.0 cm with IMU vs 7.9-14.4 cm camera-only (scale fitted to truth) |
+
+## How it works
+
+**On the FPGA:** luminance extraction, 3x3 smoothing, FAST-9 corner score with non-maximum suppression, 256-bit BRIEF descriptor, and a 5x4 grid feature store that keeps the strongest corners per cell. A shared timestamp counter stamps IMU samples and camera frame boundaries. A packetiser sends IMU packets (22 B), frame headers (16 B) and keypoint chunks (36 B per keypoint), each with a checksum.
+
+**On the host:** rolling-shutter correction, descriptor matching, an error-state Kalman filter driven by the IMU at 200 Hz, local bundle adjustment with inertial terms, metric scale recovery, and an online camera-IMU mount check.
+
+## Hardware
+
+- Sipeed Tang Nano 20K (Gowin GW2AR-18C)
+- OmniVision OV5640 camera module
+- InvenSense MPU-6500 IMU breakout
+- USB-C cable (programming and 1 Mbaud serial stream)
+
+## Repository layout
+
+> Adjust to match your actual folders.
+
+```
+hdl/    Verilog sources and constraint files
+host/   Host software (packet reader, estimator, viewer)
+docs/   Paper and figures
+data/   Sample recordings (optional)
+```
+
+## Build and run
+
+> Replace with your exact steps.
+
+**FPGA**
+1. Install Gowin EDA (the paper used v1.9.12).
+2. Open the project in `hdl/`, then synthesize and run place and route.
+3. Program the Tang Nano 20K over USB-C.
+
+**Host**
+```bash
+cd host
+pip install -r requirements.txt     # edit if not Python
+python main.py --port COM3          # replace with your serial port
+```
+
+**Session stages:** hold still for 1 s (gyro bias and gravity), turn the device for about 20 s if no stored calibration exists, slide sideways to start the map, move back and forth to fix the metric scale, then track.
+
+## Limitations
+
+Please read these before relying on the numbers:
+
+- The visual-inertial build reaches 84 MHz against its 100 MHz target. It streamed without errors on the bench, but timing is not formally closed.
+- Accuracy results are from **simulation**. No public-dataset (EuRoC, TUM VI) result yet.
+- Power is a vendor-tool **estimate** for the FPGA die only, not a measurement.
+- Fast rotation (above about 60 deg/s) leaves the detector with too few corners.
+- Metric scale recovery needs deliberate acceleration; on live recordings it took 14-43 s and restarted three times.
+- The back end runs on a laptop. The system has not been flown.
+
+## Roadmap
+
+Timing closure, board power measurement, Raspberry Pi 5 host, EuRoC/TUM VI evaluation, flight tests, stereo depth, loop closure, and moving descriptor matching into the FPGA.
+
+## Citation
+
+```bibtex
+@misc{garg_fpga_vi_slam,
+  author = {Garg, Bharat},
+  title  = {{FPGA-Based Visual Inertial SLAM for SWaP Constrained Platforms}},
+  year   = {2026},
+  note   = {Thapar Institute of Engineering and Technology. Add DOI or arXiv link here.}
+}
+```
+
+## License
+
+Add your license here (for example MIT).
+
+## Contact
+
+Bharat Garg, ECED, Thapar Institute of Engineering and Technology, Patiala. bharat.garg@thapar.edu
